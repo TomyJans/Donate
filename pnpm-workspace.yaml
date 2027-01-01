@@ -2,3 +2,5 @@ packages:
   - web
 allowBuilds:
   esbuild: true
+overrides:
+  js-yaml: ^4.3.3
