@@ -89,4 +89,4 @@ UMAMI_WEBSITE_ID=Umami 后台提供的网站 ID
 
 ## 发版
 
-配置仓库 Secret RELEASE_TOKEN（仓库 Contents 读写权限）。在主分支手动运行 Prepare Release，选择 patch / minor / major，同步版本并推送标签；独立的 Release 由标签推送触发，检查、构建并发布。失败时重新运行对应的 Release，不自动部署。
+配置仓库 Secret RELEASE_TOKEN（仓库 Contents 读写权限）。在主分支手动运行 Prepare Release，选择 patch / minor / major；先复用提交和 PR 的完整 Code checks（含依赖审计和浏览器分片），通过且主分支未变化后才同步版本并原子推送提交和标签。独立的 Release 由标签推送触发，复用同一检查工作流验证标签的确切提交，再构建并发布。准备检查失败不会创建版本提交或标签；标签发布失败时重新运行对应的 Release，不自动部署。

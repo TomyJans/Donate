@@ -99,4 +99,4 @@ CI 的 browser job 使用 4 个独立 runner 分片并行，每个分片保留�
 
 `pnpm build` 先构建前端，再构建当前平台的 `dist/donate`（Windows 为 `.exe`）并写校验和。构建含 Git 版本信息，需在 Git 仓库内执行。
 
-Prepare Release 同步版本并推送标签；独立 Release 工作流检查同一提交，仅发布 Linux amd64 二进制和 `SHA256SUMS.txt`。配置与操作见[运行说明](operations.md#发版)。提交、推送和发布是独立动作。
+提交、PR、Prepare Release 和独立 Release 共用 `code-check.yml`，统一执行依赖审计、前后端和浏览器检查。Prepare Release 先检查选定的主分支提交，通过且主分支未变化后才同步版本并原子推送提交和标签；独立 Release 再检查标签指向的确切提交，仅发布 Linux amd64 二进制和 `SHA256SUMS.txt`。配置与操作见[运行说明](operations.md#发版)。提交、推送和发布是独立动作。
