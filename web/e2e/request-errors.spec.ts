@@ -98,6 +98,7 @@ test('a rejected payment channel provides a specific action without discarding t
     }),
   );
   await page.goto('/');
+  await page.locator('#donation-amount').fill('20.26');
   await page.getByRole('button', { name: '捐赠 · 支付宝', exact: true }).click();
   await expect(page.locator('.toast')).toContainText('换一种方式');
   await expect(page.locator('body')).not.toContainText('secret upstream response');
