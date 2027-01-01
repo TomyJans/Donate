@@ -143,6 +143,24 @@ test('release refuses an absent tag, wrong source, mismatched versions or off-br
   );
 });
 
+test('commit and release share checks before publishing refs', () => {
+  const workflows = Object.fromEntries(
+    ['code-check', 'release-prepare', 'release'].map((name) => [
+      name,
+      readFileSync(resolve(import.meta.dirname, `../.github/workflows/${name}.yml`), 'utf8'),
+    ]),
+  );
+  assert.match(workflows['code-check'], /workflow_call:/);
+  assert.match(workflows['code-check'], /pnpm audit --audit-level=high/);
+  for (const name of ['release-prepare', 'release']) {
+    assert.match(workflows[name], /uses: \.\/\.github\/workflows\/code-check\.yml/);
+  }
+  assert.match(workflows['release-prepare'], /ref: \$\{\{ github\.sha \}\}/);
+  assert.match(workflows['release-prepare'], /\n  sync:\r?\n    needs: checks\r?\n/);
+  assert.match(workflows.release, /ref: \$\{\{ needs\.prepare\.outputs\.sha \}\}/);
+  assert.match(workflows.release, /needs: \[prepare, checks\]/);
+});
+
 test('version synchronization workflow commits and atomically pushes synchronized versions and tag', (t) => {
   const { root, repo, remote, sha } = fixture(t);
   mkdirSync(join(repo, 'scripts'));

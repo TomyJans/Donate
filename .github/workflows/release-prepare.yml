@@ -18,7 +18,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/code-check.yml
+    with:
+      ref: ${{ github.sha }}
+
   sync:
+    needs: checks
     name: Synchronize version and create tag
     runs-on: ubuntu-latest
     timeout-minutes: 5
