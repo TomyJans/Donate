@@ -161,18 +161,18 @@ func TestMMDBIncompatibleUpdatePreservesWorkingLibrary(t *testing.T) {
 }
 
 func mmdbWithSharedTree(t *testing.T, bits, ipVersion byte) []byte {
+	return mmdbWithSharedTreeDepth(t, bits, ipVersion, 8)
+}
+
+func mmdbWithSharedTreeDepth(t *testing.T, bits, ipVersion, depth byte) []byte {
 	t.Helper()
 	data := mustReadDatabase(t, "testdata/synthetic-province.mmdb")
 	marker := bytes.Index(data, []byte{0xab, 0xcd, 0xef})
-	depth := 32
-	if ipVersion == 6 {
-		depth = 128
-	}
 	nodeSize := int(bits) / 4
-	tree := make([]byte, depth*nodeSize+16)
-	for node := range depth {
+	tree := make([]byte, int(depth)*nodeSize+16)
+	for node := 0; node < int(depth); node++ {
 		child := uint32(node + 1)
-		if node+1 == depth {
+		if node+1 == int(depth) {
 			child += 16
 		}
 		entry := tree[node*nodeSize : (node+1)*nodeSize]
@@ -194,7 +194,7 @@ func mmdbWithSharedTree(t *testing.T, bits, ipVersion byte) []byte {
 	for _, field := range []struct {
 		name            string
 		typeByte, value byte
-	}{{"node_count", 0xc1, byte(depth)}, {"record_size", 0xa1, bits}, {"ip_version", 0xa1, ipVersion}} {
+	}{{"node_count", 0xc1, depth}, {"record_size", 0xa1, bits}, {"ip_version", 0xa1, ipVersion}} {
 		at := bytes.Index(metadata, []byte(field.name)) + len(field.name)
 		if at < len(field.name) || metadata[at] != field.typeByte {
 			t.Fatal("unexpected synthetic MMDB metadata")
@@ -202,6 +202,16 @@ func mmdbWithSharedTree(t *testing.T, bits, ipVersion byte) []byte {
 		metadata[at+1] = field.value
 	}
 	return append(tree, metadata...)
+}
+
+func TestMMDBSharedIndexesRejectExcessiveExpansion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "excessive-shared.mmdb")
+	if err := os.WriteFile(path, mmdbWithSharedTreeDepth(t, 24, 4, 21), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateDatabase(path, "mmdb"); err == nil {
+		t.Fatal("excessively expanding shared index was accepted")
+	}
 }
 
 func TestMMDBSharedIndexesValidateWithoutPrefixExpansion(t *testing.T) {
